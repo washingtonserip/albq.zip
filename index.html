@@ -37,7 +37,7 @@
       min-height: 100vh;
       display: grid;
       place-items: center;
-      background: #111;
+      background: radial-gradient(ellipse at center, #1b1b1b 0%, #0c0c0c 100%);
       color: #eee;
       font-family: system-ui, sans-serif;
       cursor: pointer;
@@ -46,6 +46,8 @@
       overflow: hidden;
     }
     main {
+      position: relative;
+      z-index: 1;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -67,8 +69,11 @@
     }
     #info {
       font-size: 14px;
-      opacity: 0.8;
+      opacity: 0.9;
       font-variant-numeric: tabular-nums;
+      min-height: 2.6em;
+      max-width: 300px;
+      text-align: center;
     }
     #zip {
       font: inherit;
@@ -81,25 +86,357 @@
       cursor: pointer;
     }
     #zip:active { background: #eee; color: #111; }
+
+    /* Mudo */
+    #mudo {
+      position: fixed;
+      top: 12px;
+      right: 12px;
+      z-index: 3;
+      width: 42px;
+      height: 42px;
+      padding: 0;
+      border-radius: 50%;
+      border: 2px solid rgba(238, 238, 238, 0.5);
+      background: rgba(0, 0, 0, 0.35);
+      color: #eee;
+      cursor: pointer;
+    }
+    #mudo svg { width: 22px; height: 22px; display: block; margin: auto; }
+
+    /* Easter egg: o favicon */
+    #favicon {
+      position: fixed;
+      left: 12px;
+      bottom: 12px;
+      z-index: 3;
+      width: 34px;
+      height: 34px;
+      padding: 0;
+      border-radius: 50%;
+      border: 2px solid rgba(238, 238, 238, 0.5);
+      background: #222;
+      overflow: hidden;
+      cursor: pointer;
+      opacity: 0.45;
+      animation: psiu 6s ease-in-out infinite;
+    }
+    #favicon img { width: 100%; height: 100%; display: block; object-fit: cover; }
+    @keyframes psiu {
+      0%, 86%, 100% { transform: none; opacity: 0.45; }
+      90% { transform: translateY(-8px) rotate(-12deg); opacity: 1; }
+      94% { transform: translateY(0) rotate(10deg); opacity: 1; }
+      97% { transform: translateY(-4px) rotate(-6deg); opacity: 1; }
+    }
+    #ovo {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      display: grid;
+      place-items: center;
+      background: rgba(0, 0, 0, 0.95);
+      overflow: hidden;
+    }
+    #ovo[hidden] { display: none; }
+    #cartao {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      padding: 0 20px;
+      text-align: center;
+      animation: entra 0.5s cubic-bezier(.3, 1.6, .5, 1);
+    }
+    #cartao img {
+      width: min(62vw, 300px);
+      aspect-ratio: 1;
+      object-fit: cover;
+      border-radius: 50%;
+      border: 6px solid #ffd23f;
+      box-shadow: 0 0 0 4px #111, 0 0 40px rgba(255, 210, 63, 0.55);
+      transform-origin: center;
+    }
+    #cartao h2 {
+      margin: 0;
+      font-family: Impact, "Arial Black", system-ui, sans-serif;
+      font-size: clamp(26px, 8vw, 40px);
+      color: #ffd23f;
+      -webkit-text-stroke: 3px #111;
+      paint-order: stroke fill;
+      text-shadow: 3px 3px 0 #111;
+      transform: rotate(-3deg);
+    }
+    #ovoTxt { font-size: 16px; max-width: 320px; min-height: 2.6em; }
+    #cartao small { opacity: 0.6; }
+    @keyframes entra {
+      from { transform: scale(0.2) rotate(-25deg); opacity: 0; }
+      to   { transform: none; opacity: 1; }
+    }
+    .confete {
+      position: absolute;
+      top: -20px;
+      width: 10px;
+      height: 16px;
+      pointer-events: none;
+      animation: cai linear infinite;
+    }
+    @keyframes cai {
+      to { transform: translateY(110vh) rotate(720deg); }
+    }
+
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation: none !important; transition: none !important; }
     }
   </style>
 </head>
 <body>
+  <button id="mudo" type="button" aria-label="Som ligado" title="Som"></button>
+  <button id="favicon" type="button" aria-label="Toquinho" title="toquinho"><img src="apple-touch-icon.png" alt=""></button>
   <main>
     <div id="palco"><img id="foto" src="foto.jpg" alt="Foto" draggable="false"></div>
     <div id="info"></div>
     <button id="zip" type="button">zipar</button>
   </main>
 
+  <div id="ovo" hidden>
+    <div id="cartao">
+      <img id="ovoImg" src="apple-touch-icon.png" alt="Toquinho em tamanho real" draggable="false">
+      <h2>VOCÊ ACHOU O TOQUINHO</h2>
+      <div id="ovoTxt"></div>
+      <small>toque fora para fechar</small>
+    </div>
+  </div>
+
   <script>
     const NIVEIS = 10;
     const MIN_ALTURA = 0.1; // altura da foto no nível máximo (10% da original)
+    const FRASES = [
+      'toque pra zipar. vai por mim',
+      'zzzip. você já é um tampinha',
+      'virando toquinho',
+      'nível pingo de gente',
+      'agora cabe no porta-copos',
+      'meia-porção confirmada',
+      'um palmo de gente',
+      'versão bibelô, edição de colecionador',
+      'toquinho de nascença',
+      'cuidado pra ninguém tropeçar em você',
+      'compactado. oficialmente um toquinho'
+    ];
+    const FRASES_OVO = [
+      'ele só queria ficar na aba do navegador',
+      '32 pixels, até o ícone é toquinho',
+      'terno tamanho PP, ajustado sob medida',
+      'cliente nenhum resiste a esse terno de bolso',
+      'ele também já foi zipado',
+      'não toca de novo, ele já tá todo amassado'
+    ];
+
     const foto = document.getElementById('foto');
     const info = document.getElementById('info');
     const botao = document.getElementById('zip');
+    const botaoMudo = document.getElementById('mudo');
+    const botaoFavicon = document.getElementById('favicon');
+    const ovo = document.getElementById('ovo');
+    const ovoImg = document.getElementById('ovoImg');
+    const ovoTxt = document.getElementById('ovoTxt');
+    const reduzMovimento = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let nivel = 0;
+    let mudo = false;
+    try { mudo = localStorage.getItem('albq-mudo') === '1'; } catch (e) {}
+
+    // ---------- Sons (sintetizados, sem arquivos) ----------
+
+    let audio = null;
+    let saida = null;
+
+    function iniciarAudio() {
+      if (!audio) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return false;
+        audio = new AC();
+        saida = audio.createGain();
+        saida.gain.value = 0.5;
+        saida.connect(audio.destination);
+      }
+      if (audio.state === 'suspended') audio.resume();
+      return true;
+    }
+
+    // Oscilador com varredura de frequência e vibrato opcional.
+    function tom(ac, out, t0, o) {
+      const osc = ac.createOscillator();
+      const g = ac.createGain();
+      osc.type = o.tipo || 'sine';
+      osc.frequency.setValueAtTime(o.f0, t0);
+      osc.frequency.exponentialRampToValueAtTime(Math.max(20, o.f1), t0 + o.dur);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(o.vol, t0 + Math.min(0.02, o.dur / 4));
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + o.dur);
+      osc.connect(g);
+      g.connect(out);
+      if (o.vib) {
+        const lfo = ac.createOscillator();
+        const lg = ac.createGain();
+        lfo.frequency.value = o.vib;
+        lg.gain.value = o.vibProf || 30;
+        lfo.connect(lg);
+        lg.connect(osc.frequency);
+        lfo.start(t0);
+        lfo.stop(t0 + o.dur + 0.05);
+      }
+      osc.start(t0);
+      osc.stop(t0 + o.dur + 0.05);
+    }
+
+    // Clique curtinho de ruído (dente do zíper).
+    function clique(ac, out, t0, freq, vol) {
+      const n = Math.floor(ac.sampleRate * 0.012);
+      const buf = ac.createBuffer(1, n, ac.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+      const src = ac.createBufferSource();
+      src.buffer = buf;
+      const filtro = ac.createBiquadFilter();
+      filtro.type = 'bandpass';
+      filtro.frequency.value = freq;
+      filtro.Q.value = 3;
+      const g = ac.createGain();
+      g.gain.value = vol;
+      src.connect(filtro);
+      filtro.connect(g);
+      g.connect(out);
+      src.start(t0);
+    }
+
+    // Apito de brinquedo de borracha, com tom aleatório.
+    function apito(ac, out, t0) {
+      const base = 750 + Math.random() * 500;
+      tom(ac, out, t0, { tipo: 'sine', f0: base, f1: base * 2.4, dur: 0.09, vol: 0.16 });
+      tom(ac, out, t0 + 0.09, { tipo: 'sine', f0: base * 2.4, f1: base * 1.3, dur: 0.07, vol: 0.12 });
+    }
+
+    // Apito de deslizar (slide whistle), subindo ou descendo.
+    function deslizante(ac, out, t0, subindo) {
+      tom(ac, out, t0, {
+        tipo: 'sine',
+        f0: subindo ? 350 : 1900,
+        f1: subindo ? 1900 : 350,
+        dur: 0.4,
+        vol: 0.18,
+        vib: 7,
+        vibProf: 18
+      });
+    }
+
+    // Boing de mola.
+    function boing(ac, out, t0) {
+      tom(ac, out, t0, { tipo: 'sine', f0: 420, f1: 110, dur: 0.5, vol: 0.3, vib: 22, vibProf: 55 });
+      tom(ac, out, t0, { tipo: 'triangle', f0: 840, f1: 220, dur: 0.35, vol: 0.06, vib: 22, vibProf: 90 });
+    }
+
+    // Bonk de martelinho de desenho animado.
+    function bonk(ac, out, t0) {
+      tom(ac, out, t0, { tipo: 'triangle', f0: 280, f1: 85, dur: 0.15, vol: 0.4 });
+      clique(ac, out, t0, 900, 0.8);
+    }
+
+    // Buzina de palhaço: pó-póóó.
+    function buzina(ac, out, t0) {
+      tom(ac, out, t0, { tipo: 'sawtooth', f0: 230, f1: 215, dur: 0.14, vol: 0.09, vib: 30, vibProf: 6 });
+      tom(ac, out, t0 + 0.2, { tipo: 'sawtooth', f0: 190, f1: 150, dur: 0.38, vol: 0.09, vib: 30, vibProf: 6 });
+    }
+
+    // Trombone triste: uó, uó, uó, uóóóó.
+    function trombone(ac, out, t0) {
+      [[233, 0.22], [220, 0.22], [208, 0.22], [196, 0.7]].forEach(function (n, i) {
+        const inicio = t0 + i * 0.26;
+        const ultimo = i === 3;
+        tom(ac, out, inicio, {
+          tipo: 'sawtooth',
+          f0: n[0],
+          f1: ultimo ? n[0] * 0.8 : n[0] * 0.97,
+          dur: n[1],
+          vol: 0.07,
+          vib: ultimo ? 6 : 0,
+          vibProf: ultimo ? 8 : 0
+        });
+      });
+    }
+
+    // Um barulho bobo qualquer, para o easter egg.
+    function bobagem(ac, out, t0) {
+      const fns = [apito, boing, bonk, function (a, o, t) { deslizante(a, o, t, Math.random() < 0.5); }];
+      fns[Math.floor(Math.random() * fns.length)](ac, out, t0);
+    }
+
+    // Compactando: zíper acelerando, chiado de borracha apertada e um efeito bobo que muda a cada nível.
+    function somZip(ac, out, t0, lvl) {
+      const dentes = 6 + lvl;
+      for (let i = 0; i < dentes; i++) {
+        const t = t0 + (i / dentes) * 0.3;
+        clique(ac, out, t, 2200 + lvl * 160 + i * 90, 0.5);
+      }
+      tom(ac, out, t0, { tipo: 'triangle', f0: 420 + lvl * 55, f1: 900 + lvl * 90, dur: 0.28, vol: 0.14, vib: 16, vibProf: 25 });
+      tom(ac, out, t0 + 0.18, { tipo: 'sine', f0: 180, f1: 90, dur: 0.16, vol: 0.2 });
+      const bobo = lvl % 3;
+      if (bobo === 0) deslizante(ac, out, t0 + 0.3, false);
+      else if (bobo === 1) apito(ac, out, t0 + 0.3);
+      else { bonk(ac, out, t0 + 0.3); boing(ac, out, t0 + 0.4); }
+    }
+
+    // Último nível: estouro de rolha, buzina e trombone triste.
+    function somCompactado(ac, out, t0) {
+      t0 += 0.3; // depois do zíper
+      tom(ac, out, t0, { tipo: 'sine', f0: 700, f1: 120, dur: 0.12, vol: 0.4 });
+      buzina(ac, out, t0 + 0.15);
+      trombone(ac, out, t0 + 0.8);
+    }
+
+    // Descompactando: mola esticando (sproing), apito subindo e pop no final.
+    function somMola(ac, out, t0) {
+      tom(ac, out, t0, { tipo: 'sine', f0: 160, f1: 700, dur: 0.42, vol: 0.3, vib: 22, vibProf: 90 });
+      tom(ac, out, t0 + 0.4, { tipo: 'sine', f0: 700, f1: 260, dur: 0.22, vol: 0.25, vib: 18, vibProf: 60 });
+      deslizante(ac, out, t0 + 0.55, true);
+      tom(ac, out, t0 + 0.95, { tipo: 'sine', f0: 900, f1: 150, dur: 0.1, vol: 0.35 });
+    }
+
+    // Easter egg: fanfarra e buzina.
+    function somFanfarra(ac, out, t0) {
+      [523, 659, 784, 1047].forEach(function (f, i) {
+        tom(ac, out, t0 + i * 0.11, { tipo: 'square', f0: f, f1: f, dur: 0.13, vol: 0.07 });
+      });
+      tom(ac, out, t0 + 0.5, { tipo: 'square', f0: 1047, f1: 1047, dur: 0.35, vol: 0.07, vib: 8, vibProf: 10 });
+      buzina(ac, out, t0 + 0.95);
+    }
+
+    function tocar(fn, arg) {
+      if (mudo || !iniciarAudio()) return;
+      try { fn(audio, saida, audio.currentTime + 0.01, arg); } catch (e) {}
+    }
+
+    const SOM_LIGADO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/><path d="M19 6a8.5 8.5 0 0 1 0 12"/></svg>';
+    const SOM_MUDO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M17 9l5 6M22 9l-5 6"/></svg>';
+
+    function atualizarMudo() {
+      botaoMudo.innerHTML = mudo ? SOM_MUDO : SOM_LIGADO;
+      botaoMudo.setAttribute('aria-label', mudo ? 'Som desligado' : 'Som ligado');
+    }
+
+    botaoMudo.addEventListener('click', function (e) {
+      e.stopPropagation();
+      mudo = !mudo;
+      try { localStorage.setItem('albq-mudo', mudo ? '1' : '0'); } catch (err) {}
+      atualizarMudo();
+      if (!mudo) tocar(bobagem);
+    });
+
+    // ---------- Utilidades ----------
+
+    function aleatorio(min, max) { return min + Math.random() * (max - min); }
+
+    // ---------- Efeito ----------
 
     function renderizar() {
       // A foto só é achatada na vertical e se alarga um pouco para os lados,
@@ -108,15 +445,81 @@
       const altura = 1 - t * (1 - MIN_ALTURA);
       const largura = 1 + t * 0.12;
       foto.style.transform = 'scale(' + largura.toFixed(3) + ', ' + altura.toFixed(3) + ')';
-      info.textContent = nivel === 0 ? 'original' : 'nível ' + nivel + '/' + NIVEIS;
+      info.textContent = nivel === 0 ? FRASES[0] : 'nível ' + nivel + '/' + NIVEIS + ' · ' + FRASES[nivel];
       botao.textContent = nivel === NIVEIS ? 'descompactar' : 'zipar';
     }
 
-    document.body.addEventListener('click', function () {
-      nivel = nivel >= NIVEIS ? 0 : nivel + 1;
+    function avancar() {
+      const voltando = nivel >= NIVEIS;
+      nivel = voltando ? 0 : nivel + 1;
       renderizar();
-    });
+      if (voltando) {
+        tocar(somMola);
+      } else {
+        tocar(somZip, nivel);
+        if (nivel === NIVEIS) tocar(somCompactado);
+      }
+      try { if (navigator.vibrate) navigator.vibrate(voltando ? [15, 30, 15] : 12); } catch (e) {}
+    }
 
+    document.body.addEventListener('click', avancar);
+
+    // ---------- Easter egg ----------
+
+    let fraseOvo = 0;
+
+    function confete() {
+      if (reduzMovimento) return;
+      const cores = ['#ffd23f', '#ff6b6b', '#6bd6ff', '#9bff6b', '#ff9bf0'];
+      for (let i = 0; i < 36; i++) {
+        const c = document.createElement('div');
+        c.className = 'confete';
+        c.style.left = aleatorio(0, 100).toFixed(1) + '%';
+        c.style.background = cores[i % cores.length];
+        c.style.animationDuration = aleatorio(2.2, 4.2).toFixed(2) + 's';
+        c.style.animationDelay = '-' + aleatorio(0, 3).toFixed(2) + 's';
+        ovo.appendChild(c);
+      }
+    }
+
+    function abrirOvo(e) {
+      e.stopPropagation();
+      ovoTxt.textContent = FRASES_OVO[fraseOvo % FRASES_OVO.length];
+      ovo.hidden = false;
+      confete();
+      tocar(somFanfarra);
+    }
+
+    function fecharOvo(e) {
+      e.stopPropagation();
+      ovo.hidden = true;
+      ovo.querySelectorAll('.confete').forEach(function (c) { c.remove(); });
+    }
+
+    // Cada toque no favicon gigante amassa ele também.
+    function amassarFavicon(e) {
+      e.stopPropagation();
+      fraseOvo++;
+      ovoTxt.textContent = FRASES_OVO[fraseOvo % FRASES_OVO.length];
+      tocar(bobagem);
+      if (ovoImg.animate && !reduzMovimento) {
+        ovoImg.animate(
+          [
+            { transform: 'scale(1, 1)' },
+            { transform: 'scale(1.35, 0.45)' },
+            { transform: 'scale(0.85, 1.2)' },
+            { transform: 'scale(1, 1)' }
+          ],
+          { duration: 450, easing: 'ease-out' }
+        );
+      }
+    }
+
+    botaoFavicon.addEventListener('click', abrirOvo);
+    ovo.addEventListener('click', fecharOvo);
+    ovoImg.addEventListener('click', amassarFavicon);
+
+    atualizarMudo();
     renderizar();
   </script>
 </body>
